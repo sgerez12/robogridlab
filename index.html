@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>4th Grade: Robo-Grid Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+    button {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      pointer-events: auto !important;
+    }
+  </style>
+</head>
+<body class="bg-emerald-50 min-h-screen font-sans text-slate-800">
+
+  <div id="app" class="max-w-4xl mx-auto p-3 md:p-6"></div>
+
+  <script>
+    // ==================== GOOGLE FORM CONNECTION (2 COLUMNS) ====================
+    const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeV9UY8q7MGy4hrPrz8S4guh5sr3gMSBWGj2oFe1a24Z3nEXA/formResponse";
+    const ENTRY_GRADE = "entry.698645312";
+    const ENTRY_STARS = "entry.463989325";
+
+    const GRADE_LABEL = "4thGrade";
+    const REQUIRED_GRADE = 4;
+    const ACTIVITY_SLUG = "4-robo-grid";
+    const STATION_TITLE = "Robo-Grid Lab";
+    const CLASS_DIRECTORY = {
+      "4a4a": { classCode: "4a4a", className: "4th Grade A", grade: 4 },
+      "4b4b": { classCode: "4b4b", className: "4th Grade B", grade: 4 }
+    };
+    const ALLOWED_CODES = Object.keys(CLASS_DIRECTORY);
+
+    // ==================== IPAD / BLUETOOTH KEYBOARD WEB AUDIO ====================
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+      } catch (e) {}
+    }
+
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("touchstart", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio, { passive: true });
+
+    function playTone(type) {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === "tap") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === "step") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(420, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === "chip") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.07);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else if (type === "bonk") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(175, now);
+          osc.frequency.linearRampToValueAtTime(85, now + 0.3);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === "star") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.28, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.22);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.22);
+          });
+        } else if (type === "gameover") {
+          [330, 293.66, 261.63, 196].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "sawtooth";
+            o.frequency.setValueAtTime(freq, now + idx * 0.14);
+            g.gain.setValueAtTime(0.22, now + idx * 0.14);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.14 + 0.25);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.14);
+            o.stop(now + idx * 0.14 + 0.25);
+          });
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      playTone("bonk");
+      if (session && !roboState.gameOver && !roboState.done && !roboState.showingGuide) {
+        roboState.feedback = {
+          ok: false,
+          text: "Use Left-Click on a computer, or Tap on a tablet!"
+        };
+        renderRoboGame();
+      }
+    });
+
+    // ==================== SILENT GOOGLE FORM SUBMISSION (2 COLUMNS) ====================
+    let formSubmitted = false;
+
+    function submitResultToGoogleForm() {
+      if (formSubmitted) return;
+
+      formSubmitted = true;
+      const formData = new URLSearchParams();
+      formData.append(ENTRY_GRADE, GRADE_LABEL);
+      formData.append(ENTRY_STARS, String(roboState.starsEarned));
+
+      fetch(GOOGLE_FORM_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData.toString()
+      }).catch(err => console.error("Form sync error:", err));
+    }
+
+    // ==================== SESSION & PROGRESS STATE (4A & 4B ONLY) ====================
+    let session = null;
+    try {
+      const saved = localStorage.getItem("csweek_g4_robogrid_session");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Number(parsed.grade) === REQUIRED_GRADE && ALLOWED_CODES.includes(parsed.classCode)) {
+          session = parsed;
+        } else {
+          localStorage.removeItem("csweek_g4_robogrid_session");
+        }
+      }
+    } catch (e) {}
+
+    let savedAttempt = null;
+    try {
+      savedAttempt = JSON.parse(localStorage.getItem("csweek_robogrid_attempt") || "null");
+    } catch (e) {}
+
+    function persistAttempt() {
+      try {
+        localStorage.setItem("csweek_robogrid_attempt", JSON.stringify({
+          lives: roboState.lives,
+          starsEarned: roboState.starsEarned,
+          levelIdx: roboState.levelIdx,
+          gameOver: roboState.gameOver,
+          done: roboState.done
+        }));
+      } catch (e) {}
+    }
+
+    function recordLevelStar(levelNum) {
+      if (levelNum > roboState.starsEarned) {
+        roboState.starsEarned = levelNum;
+        persistAttempt();
+      }
+    }
+
+    function switchClass() {
+      if (!formSubmitted && roboState.starsEarned > 0) {
+        submitResultToGoogleForm();
+      }
+      try {
+        localStorage.removeItem("csweek_g4_robogrid_session");
+        localStorage.removeItem("csweek_robogrid_attempt");
+      } catch (e) {}
+      session = null;
+      savedAttempt = null;
+      formSubmitted = false;
+      roboState = {
+        levelIdx: 0,
+        lives: 3,
+        starsEarned: 0,
+        bot: { r: 5, c: 0 },
+        collectedChips: [],
+        drones: [],
+        commands: [],
+        activeStep: -1,
+        running: false,
+        showingGuide: true,
+        feedback: null,
+        done: false,
+        gameOver: false
+      };
+      renderApp();
+    }
+
+    // ==================== 3 INTUITIVE, NATURALLY SOLVABLE 4TH GRADE LEVELS ====================
+    // Grid is 6 rows x 6 cols (0..5). Start = (5,0) bottom-left, Goal = (0,5) top-right.
+    const ROBO_LEVELS = [
+      {
+        title: "Level 1: Laser Hallway",
+        hint: "Steer around the red lasers ⚡ and drone 🛸 to reach the Charging Dock 🔋!",
+        maxCmds: 12,
+        start: { r: 5, c: 0 },
+        goal: { r: 0, c: 5 },
+        chips: [],
+        lasers: [
+          { r: 4, c: 1 }, { r: 4, c: 2 },
+          { r: 2, c: 4 }, { r: 3, c: 4 },
+          { r: 1, c: 1 }, { r: 1, c: 2 }
+        ],
+        drones: [
+          { r: 3, c: 0, minC: 0, maxC: 2, dirC: 1, minR: 3, maxR: 3, dirR: 0 }
+        ]
+      },
+      {
+        title: "Level 2: Dual-Chip Circuit",
+        hint: "Grab BOTH Gold Microchips 💾 first, then enter the Exit Portal 🚪!",
+        maxCmds: 18,
+        start: { r: 5, c: 0 },
+        goal: { r: 0, c: 5 },
+        chips: [
+          { r: 1, c: 1 },
+          { r: 4, c: 4 }
+        ],
+        lasers: [
+          { r: 3, c: 1 }, { r: 3, c: 2 },
+          { r: 2, c: 3 }, { r: 1, c: 4 },
+          { r: 5, c: 2 }
+        ],
+        drones: [
+          { r: 0, c: 2, minC: 2, maxC: 3, dirC: 1, minR: 0, maxR: 0, dirR: 0 }
+        ]
+      },
+      {
+        title: "Level 3: Master Motherboard",
+        hint: "Collect BOTH chips 💾 while dodging TWO guard drones 🛸! (Use 'Step 1' if unsure!)",
+        maxCmds: 20,
+        start: { r: 5, c: 0 },
+        goal: { r: 0, c: 5 },
+        chips: [
+          { r: 1, c: 1 },
+          { r: 4, c: 4 }
+        ],
+        lasers: [
+          { r: 4, c: 1 }, { r: 3, c: 1 },
+          { r: 2, c: 3 }, { r: 3, c: 3 },
+          { r: 1, c: 4 }
+        ],
+        drones: [
+          { r: 2, c: 1, minC: 0, maxC: 1, dirC: -1, minR: 2, maxR: 2, dirR: 0 },
+          { r: 4, c: 4, minC: 4, maxC: 5, dirC: 1, minR: 4, maxR: 4, dirR: 0 }
+        ]
+      }
+    ];
+
+    const DIR_META = {
+      UP:    { dr: -1, dc: 0, icon: "⬆️", label: "UP" },
+      DOWN:  { dr:  1, dc: 0, icon: "⬇️", label: "DOWN" },
+      LEFT:  { dr:  0, dc: -1, icon: "⬅️", label: "LEFT" },
+      RIGHT: { dr:  0, dc: 1, icon: "➡️", label: "RIGHT" }
+    };
+
+    let roboState = {
+      levelIdx: savedAttempt ? savedAttempt.levelIdx : 0,
+      lives: savedAttempt ? savedAttempt.lives : 3,
+      starsEarned: savedAttempt ? savedAttempt.starsEarned : 0,
+      bot: { r: 5, c: 0 },
+      collectedChips: [],
+      drones: [],
+      commands: [],
+      activeStep: -1,
+      running: false,
+      showingGuide: true,
+      feedback: null,
+      done: savedAttempt ? savedAttempt.done : false,
+      gameOver: savedAttempt ? savedAttempt.gameOver : false
+    };
+
+    function cloneDrones(lvl) {
+      return lvl.drones.map(d => ({ ...d }));
+    }
+
+    function resetBoardPositions() {
+      const lvl = ROBO_LEVELS[roboState.levelIdx];
+      roboState.bot = { ...lvl.start };
+      roboState.collectedChips = [];
+      roboState.drones = cloneDrones(lvl);
+      roboState.activeStep = -1;
+    }
+
+    function initRoboLevel(idx) {
+      roboState.levelIdx = idx;
+      roboState.commands = [];
+      roboState.running = false;
+      roboState.feedback = null;
+      resetBoardPositions();
+      persistAttempt();
+      renderRoboGame();
+    }
+
+    function beginFromGuide() {
+      unlockAudio();
+      playTone("tap");
+      roboState.showingGuide = false;
+      initRoboLevel(roboState.levelIdx);
+    }
+
+    function openGuideModal() {
+      if (roboState.running) return;
+      roboState.showingGuide = true;
+      renderVisualGuide();
+    }
+
+    function addCmd(dir) {
+      if (roboState.running || roboState.showingGuide || roboState.gameOver || roboState.done) return;
+      const lvl = ROBO_LEVELS[roboState.levelIdx];
+      if (roboState.commands.length >= lvl.maxCmds) {
+        playTone("bonk");
+        roboState.feedback = { ok: false, text: `⚠️ Memory full! Max ${lvl.maxCmds} blocks allowed.` };
+        renderRoboGame();
+        return;
+      }
+      playTone("tap");
+      if (roboState.activeStep !== -1) {
+        resetBoardPositions();
+      }
+      roboState.feedback = null;
+      roboState.commands.push(dir);
+      renderRoboGame();
+    }
+
+    function removeCmdAt(index) {
+      if (roboState.running) return;
+      playTone("tap");
+      roboState.commands.splice(index, 1);
+      resetBoardPositions();
+      roboState.feedback = null;
+      renderRoboGame();
+    }
+
+    function clearCmds() {
+      if (roboState.running) return;
+      playTone("tap");
+      roboState.commands = [];
+      resetBoardPositions();
+      roboState.feedback = null;
+      renderRoboGame();
+    }
+
+    function advanceDrones() {
+      roboState.drones.forEach(d => {
+        if (d.dirC !== 0) {
+          let nextC = d.c + d.dirC;
+          if (nextC > d.maxC || nextC < d.minC) {
+            d.dirC *= -1;
+            nextC = d.c + d.dirC;
+          }
+          d.c = nextC;
+        }
+        if (d.dirR !== 0) {
+          let nextR = d.r + d.dirR;
+          if (nextR > d.maxR || nextR < d.minR) {
+            d.dirR *= -1;
+            nextR = d.r + d.dirR;
+          }
+          d.r = nextR;
+        }
+      });
+    }
+
+    function stepPreview() {
+      if (roboState.running || roboState.commands.length === 0 || roboState.gameOver || roboState.done) return;
+      const lvl = ROBO_LEVELS[roboState.levelIdx];
+
+      if (roboState.activeStep >= roboState.commands.length - 1) {
+        resetBoardPositions();
+        roboState.feedback = { ok: true, text: "🔄 Preview reset to start! Tap 'Step 1' again to trace." };
+        playTone("tap");
+        renderRoboGame();
+        return;
+      }
+
+      const nextIdx = roboState.activeStep + 1;
+      const move = DIR_META[roboState.commands[nextIdx]];
+      const prevBot = { ...roboState.bot };
+      const nr = roboState.bot.r + move.dr;
+      const nc = roboState.bot.c + move.dc;
+
+      if (nr < 0 || nr > 5 || nc < 0 || nc > 5) {
+        playTone("bonk");
+        roboState.feedback = { ok: false, text: `👀 Preview Alert on Block #${nextIdx + 1}: That hits the outer wall!` };
+        renderRoboGame();
+        return;
+      }
+
+      if (lvl.lasers.some(l => l.r === nr && l.c === nc)) {
+        playTone("bonk");
+        roboState.feedback = { ok: false, text: `👀 Preview Alert on Block #${nextIdx + 1}: That hits a red laser ⚡!` };
+        renderRoboGame();
+        return;
+      }
+
+      roboState.bot = { r: nr, c: nc };
+      roboState.activeStep = nextIdx;
+
+      const prevDrones = roboState.drones.map(d => ({ ...d }));
+      advanceDrones();
+
+      const hitDrone = roboState.drones.some((d, idx) => {
+        const sameTile = d.r === roboState.bot.r && d.c === roboState.bot.c;
+        const swapped = d.r === prevBot.r && d.c === prevBot.c &&
+                        prevDrones[idx].r === roboState.bot.r && prevDrones[idx].c === roboState.bot.c;
+        return sameTile || swapped;
+      });
+
+      if (hitDrone) {
+        playTone("bonk");
+        roboState.feedback = { ok: false, text: `👀 Preview Alert on Block #${nextIdx + 1}: Drone 🛸 crashes here! Edit your code before running!` };
+        renderRoboGame();
+        return;
+      }
+
+      const chipIdx = lvl.chips.findIndex(ch => ch.r === nr && ch.c === nc);
+      if (chipIdx !== -1 && !roboState.collectedChips.includes(chipIdx)) {
+        roboState.collectedChips.push(chipIdx);
+        playTone("chip");
+      } else {
+        playTone("step");
+      }
+
+      roboState.feedback = { ok: true, text: `👣 Previewing Block #${nextIdx + 1} of ${roboState.commands.length} (Safe!)` };
+      renderRoboGame();
+    }
+
+    function loseLifeAndReset(reasonMsg) {
+      roboState.lives = Math.max(0, roboState.lives - 1);
+      persistAttempt();
+
+      if (roboState.lives <= 0) {
+        playTone("gameover");
+        roboState.gameOver = true;
+        roboState.running = false;
+        persistAttempt();
+        submitResultToGoogleForm();
+        renderRoboGame();
+      } else {
+        playTone("bonk");
+        roboState.feedback = {
+          ok: false,
+          text: `${reasonMsg} (-1 ❤️ | ${roboState.lives} ${roboState.lives === 1 ? "life" : "lives"} left)`
+        };
+        renderRoboGame();
+        setTimeout(() => {
+          resetBoardPositions();
+          roboState.running = false;
+          renderRoboGame();
+        }, 1250);
+      }
+    }
+
+    async function runProgram() {
+      if (roboState.running || roboState.commands.length === 0 || roboState.gameOver || roboState.done) return;
+      const lvl = ROBO_LEVELS[roboState.levelIdx];
+
+      unlockAudio();
+      roboState.running = true;
+      resetBoardPositions();
+      roboState.feedback = null;
+      renderRoboGame();
+
+      for (let i = 0; i < roboState.commands.length; i++) {
+        await new Promise(res => setTimeout(res, 380));
+        roboState.activeStep = i;
+        const move = DIR_META[roboState.commands[i]];
+        const prevBot = { ...roboState.bot };
+        const nr = roboState.bot.r + move.dr;
+        const nc = roboState.bot.c + move.dc;
+
+        if (nr < 0 || nr > 5 || nc < 0 || nc > 5) {
+          loseLifeAndReset("💥 Robot hit the outer wall!");
+          return;
+        }
+
+        if (lvl.lasers.some(l => l.r === nr && l.c === nc)) {
+          roboState.bot = { r: nr, c: nc };
+          loseLifeAndReset("⚡ Zap! Robot touched a laser barrier!");
+          return;
+        }
+
+        roboState.bot = { r: nr, c: nc };
+
+        const prevDrones = roboState.drones.map(d => ({ ...d }));
+        advanceDrones();
+        const hitDrone = roboState.drones.some((d, idx) => {
+          const sameTile = d.r === roboState.bot.r && d.c === roboState.bot.c;
+          const swapped = d.r === prevBot.r && d.c === prevBot.c &&
+                          prevDrones[idx].r === roboState.bot.r && prevDrones[idx].c === roboState.bot.c;
+          return sameTile || swapped;
+        });
+
+        if (hitDrone) {
+          loseLifeAndReset("🛸 Crashed into a Guard Drone!");
+          return;
+        }
+
+        const chipIdx = lvl.chips.findIndex(ch => ch.r === nr && ch.c === nc);
+        if (chipIdx !== -1 && !roboState.collectedChips.includes(chipIdx)) {
+          roboState.collectedChips.push(chipIdx);
+          playTone("chip");
+        } else {
+          playTone("step");
+        }
+
+        renderRoboGame();
+
+        if (nr === lvl.goal.r && nc === lvl.goal.c && roboState.collectedChips.length < lvl.chips.length) {
+          loseLifeAndReset("🔒 Portal locked! Collect ALL microchips 💾 first!");
+          return;
+        }
+      }
+
+      await new Promise(res => setTimeout(res, 300));
+      const allChipsGot = roboState.collectedChips.length === lvl.chips.length;
+      const onGoal = roboState.bot.r === lvl.goal.r && roboState.bot.c === lvl.goal.c;
+
+      if (onGoal && allChipsGot) {
+        recordLevelStar(roboState.levelIdx + 1);
+        if (roboState.levelIdx < ROBO_LEVELS.length - 1) {
+          playTone("star");
+          roboState.feedback = { ok: true, text: "⭐ Circuit Complete! You earned a star! Loading next level..." };
+          renderRoboGame();
+          setTimeout(() => initRoboLevel(roboState.levelIdx + 1), 1600);
+        } else {
+          playTone("star");
+          roboState.done = true;
+          roboState.running = false;
+          persistAttempt();
+          submitResultToGoogleForm();
+          renderRoboGame();
+        }
+      } else {
+        loseLifeAndReset("🤔 Robot stopped before reaching the exit!");
+      }
+    }
+
+    function renderTopBar(showRulesBtn = false) {
+      const starIcons = [1, 2, 3].map(n =>
+        `<span class="text-xl md:text-2xl ${n <= roboState.starsEarned ? 'opacity-100 scale-110' : 'opacity-25 grayscale'} transition">⭐</span>`
+      ).join("");
+
+      const heartIcons = [1, 2, 3].map(n =>
+        `<span class="text-xl md:text-2xl transition">${n <= roboState.lives ? '❤️' : '🖤'}</span>`
+      ).join("");
+
+      const rulesButton = showRulesBtn
+        ? `<button type="button" tabindex="-1" onclick="openGuideModal()" class="text-xs font-extrabold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1 rounded-lg border border-emerald-300">❓ Rules</button>`
+        : "";
+
+      return `
+        <div class="bg-white rounded-2xl shadow-sm px-3 md:px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-emerald-200">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
+              ${session.className}
+            </span>
+            <span class="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">
+              📱 Tap on Tablet | 🖱️ Left-Click on Computer
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-0.5 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl" title="Lives Remaining">
+              ${heartIcons}
+            </div>
+            <div class="flex items-center gap-0.5 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl" title="Stars Earned">
+              ${starIcons}
+            </div>
+            ${rulesButton}
+            <button type="button" tabindex="-1" onclick="switchClass()" class="text-xs font-bold text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg border border-slate-200">
+              Exit
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVisualGuide() {
+      document.getElementById("app").innerHTML = `
+        ${renderTopBar(false)}
+        <div class="bg-white rounded-3xl shadow-xl p-5 md:p-7 border-4 border-emerald-500">
+          <div class="text-center mb-5">
+            <span class="inline-block bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full mb-1">
+              How To Play • 4th Grade Coding
+            </span>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-800">🤖 Robo-Grid Lab Mission</h1>
+            <p class="text-slate-600 text-sm md:text-base font-medium mt-1">
+              Program your robot to solve all <strong>3 Circuit Boards</strong> with <strong>3 ❤️ Lives</strong>!
+            </p>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 mb-5">
+            <div class="bg-emerald-50 border-3 border-emerald-400 rounded-2xl p-4 text-center">
+              <div class="inline-block bg-emerald-600 text-white font-extrabold text-xs uppercase px-3 py-1 rounded-full mb-2">
+                ✅ 1. YOUR MISSION GOALS
+              </div>
+              <div class="space-y-2 text-xs md:text-sm font-bold text-emerald-950">
+                <div class="bg-white border-2 border-emerald-400 rounded-xl p-2 flex items-center justify-center gap-2">
+                  <span class="text-2xl">💾</span>
+                  <span>Collect ALL <strong>Gold Microchips</strong> first!</span>
+                </div>
+                <div class="bg-white border-2 border-emerald-400 rounded-xl p-2 flex items-center justify-center gap-2">
+                  <span class="text-2xl">🔋 / 🚪</span>
+                  <span>Finish on the <strong>Exit Portal</strong>!</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-rose-50 border-3 border-rose-400 rounded-2xl p-4 text-center">
+              <div class="inline-block bg-rose-600 text-white font-extrabold text-xs uppercase px-3 py-1 rounded-full mb-2">
+                🚫 2. AVOID CIRCUIT HAZARDS!
+              </div>
+              <div class="space-y-2 text-xs md:text-sm font-bold text-rose-950">
+                <div class="bg-rose-100 border-2 border-rose-400 rounded-xl p-2 flex items-center justify-center gap-2">
+                  <span class="text-2xl">⚡</span>
+                  <span><strong>Red Lasers:</strong> Block your path!</span>
+                </div>
+                <div class="bg-rose-100 border-2 border-rose-400 rounded-xl p-2 flex items-center justify-center gap-2">
+                  <span class="text-2xl">🛸</span>
+                  <span><strong>Guard Drones:</strong> Slide 1 tile per move (follow the arrow in their purple lane!).</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-5 text-center">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-amber-900 mb-2">
+              🕹️ 3. Tablet Touch, Step Tester & Computer Controls:
+            </p>
+            <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+              <div class="bg-white border-2 border-amber-400 rounded-xl p-2.5 shadow-sm">
+                <div class="text-xl mb-0.5">📱👆 Tap on Tablet</div>
+                <div class="text-xs font-black text-slate-800">Tap Arrows, Step 1 & Run</div>
+                <div class="text-[11px] font-bold text-amber-700">"Step 1" previews 1 move without losing lives!</div>
+              </div>
+              <div class="bg-white border-2 border-amber-400 rounded-xl p-2.5 shadow-sm">
+                <div class="text-xl mb-0.5">🖱️⌨️ Computer</div>
+                <div class="text-xs font-black text-slate-800">Left-Click or Keyboard</div>
+                <div class="text-[11px] font-bold text-amber-700">Arrows to code • Enter = Run • Backspace = Undo</div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="beginFromGuide()"
+            class="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 transition text-slate-950 font-black text-xl md:text-2xl py-4 rounded-2xl shadow-lg border-b-4 border-amber-600">
+            I'M READY — START CODING! 🚀
+          </button>
+        </div>
+      `;
+    }
+
+    function handleLoginSubmit(e) {
+      if (e) e.preventDefault();
+      playTone("tap");
+      const inputEl = document.getElementById("classCodeInput");
+      const errBox = document.getElementById("loginError");
+      const code = (inputEl ? inputEl.value : "").trim().toLowerCase();
+
+      if (!code) {
+        errBox.textContent = "Please type 4a4a or 4b4b first!";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const matchedClass = CLASS_DIRECTORY[code];
+      if (!matchedClass) {
+        playTone("bonk");
+        errBox.textContent = "Access denied! Only 4th Grade A (4a4a) and 4th Grade B (4b4b) can play this game.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      session = matchedClass;
+      try {
+        localStorage.setItem("csweek_g4_robogrid_session", JSON.stringify(session));
+      } catch (err) {}
+      roboState.showingGuide = true;
+      renderVisualGuide();
+    }
+
+    function renderLoginScreen() {
+      document.getElementById("app").innerHTML = `
+        <div class="min-h-[85vh] flex items-center justify-center">
+          <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-7 border-4 border-amber-400">
+            <div class="text-center mb-5">
+              <div class="inline-block bg-emerald-100 text-emerald-800 font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+                4th Grade A & B • Station 1
+              </div>
+              <div class="text-6xl mb-2">🤖</div>
+              <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800">${STATION_TITLE}</h1>
+              <p class="text-slate-600 text-sm font-medium mt-1">Program your robot across 3 circuit boards with <strong>3 ❤️ Lives</strong>!</p>
+              <div class="mt-3 bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-xs font-bold text-sky-800">
+                📱 <strong>Tablet / Touch:</strong> Tap buttons with your finger<br>
+                🖱️ <strong>Computer / Chromebook:</strong> Left-click buttons with your mouse
+              </div>
+            </div>
+
+            <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+              <div>
+                <label for="classCodeInput" class="block text-center text-sm font-bold text-slate-700 mb-2">
+                  Enter Your Class Code (4a4a or 4b4b)
+                </label>
+                <input id="classCodeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="4a4a" required
+                  class="w-full text-center text-3xl font-extrabold tracking-widest uppercase px-4 py-4 rounded-2xl border-2 border-slate-300 focus:border-amber-500 focus:outline-none bg-white" />
+              </div>
+
+              <div id="loginError" class="hidden bg-rose-100 text-rose-700 font-bold text-sm p-3 rounded-xl text-center"></div>
+
+              <button id="loginBtn" type="submit"
+                class="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 transition text-slate-900 font-extrabold text-xl py-4 rounded-2xl shadow-md">
+                Next: How to Play! ➡️
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRoboGame() {
+      const app = document.getElementById("app");
+
+      if (roboState.gameOver) {
+        app.innerHTML = renderTopBar(false) + `
+          <div class="bg-white rounded-3xl shadow-xl p-8 text-center border-4 border-rose-400 mt-4">
+            <div class="text-6xl mb-3">💔</div>
+            <h2 class="text-3xl font-extrabold text-slate-800">Out of Lives!</h2>
+            <p class="text-slate-600 font-medium mt-2">
+              Good effort! You earned <strong>${roboState.starsEarned} ${roboState.starsEarned === 1 ? "star" : "stars"}</strong> for <span class="text-emerald-700 font-bold">${session.className}</span>.
+            </p>
+            <div class="text-4xl my-5 tracking-widest">${"⭐".repeat(roboState.starsEarned) || "🤖"}</div>
+            <div class="bg-slate-100 text-slate-700 font-bold p-4 rounded-2xl">
+              Your earned stars have been sent! Move to the next QR station!
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (roboState.done) {
+        app.innerHTML = renderTopBar(false) + `
+          <div class="bg-white rounded-3xl shadow-xl p-8 text-center border-4 border-amber-400 mt-4">
+            <div class="text-6xl mb-3 animate-bounce">🏆</div>
+            <h2 class="text-3xl font-extrabold text-slate-800">Master Robot Programmer!</h2>
+            <p class="text-slate-600 font-medium mt-2">
+              You solved all 3 circuits and earned <strong>3 stars</strong> for <span class="text-emerald-700 font-bold">${session.className}</span>!
+            </p>
+            <div class="text-4xl my-5 tracking-widest">⭐⭐⭐</div>
+            <div class="bg-emerald-50 text-emerald-800 font-bold p-4 rounded-2xl border border-emerald-200">
+              Your 3 stars have been sent! Ready for Station 2!
+            </div>
+          </div>`;
+        return;
+      }
+
+      const lvl = ROBO_LEVELS[roboState.levelIdx];
+      const allChipsCollected = roboState.collectedChips.length === lvl.chips.length;
+
+      let gridHTML = "";
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          const isBot = roboState.bot.r === r && roboState.bot.c === c;
+          const isGoal = lvl.goal.r === r && lvl.goal.c === c;
+          const isLaser = lvl.lasers.some(l => l.r === r && l.c === c);
+          const droneObj = roboState.drones.find(d => d.r === r && d.c === c);
+          const laneDrone = roboState.drones.find(d => r >= d.minR && r <= d.maxR && c >= d.minC && c <= d.maxC);
+          const chipIndex = lvl.chips.findIndex(ch => ch.r === r && ch.c === c);
+          const hasUncollectedChip = chipIndex !== -1 && !roboState.collectedChips.includes(chipIndex);
+
+          let cellBg = laneDrone ? "bg-purple-50 border-purple-200" : "bg-emerald-100 border-emerald-300";
+          let content = "";
+
+          if (laneDrone && !droneObj) {
+            const arrowHint = laneDrone.dirC > 0 ? "→" : (laneDrone.dirC < 0 ? "←" : "↔");
+            content = `<span class="text-purple-400 text-sm font-black">${arrowHint}</span>`;
+          }
+
+          if (isLaser) {
+            cellBg = "bg-rose-200 border-rose-400";
+            content = "⚡";
+          } else if (isGoal) {
+            cellBg = allChipsCollected ? "bg-amber-200 border-amber-500" : "bg-slate-200 border-slate-400";
+            content = lvl.chips.length === 0 ? "🔋" : (allChipsCollected ? "🚪" : "🔒");
+          } else if (hasUncollectedChip) {
+            cellBg = "bg-amber-100 border-amber-400";
+            content = "💾";
+          }
+
+          if (droneObj) {
+            cellBg = "bg-purple-200 border-purple-500";
+            const dirTag = droneObj.dirC > 0 ? "→" : "←";
+            content = `<div class="flex flex-col items-center leading-none"><span>🛸</span><span class="text-[9px] font-black text-purple-900">${dirTag}</span></div>`;
+          }
+
+          if (isBot) {
+            content = `<span class="inline-block transition-transform duration-200 scale-110">🤖</span>`;
+          }
+
+          gridHTML += `
+            <div class="aspect-square ${cellBg} border-2 rounded-xl flex items-center justify-center text-xl md:text-3xl shadow-inner">
+              ${content}
+            </div>`;
+        }
+      }
+
+      const queueHTML = roboState.commands.length === 0
+        ? `<span class="text-slate-400 text-xs font-semibold">Tap (tablet) or Left-Click (computer) arrows below to build your robot's path...</span>`
+        : roboState.commands.map((cmd, i) => {
+            const activeRing = roboState.activeStep === i ? "ring-4 ring-emerald-500 bg-emerald-300 scale-110" : "bg-amber-300 hover:bg-rose-200";
+            return `
+              <button type="button" tabindex="-1" onclick="removeCmdAt(${i})"
+                class="${activeRing} text-slate-900 font-extrabold px-2.5 py-1.5 rounded-xl text-base shadow-sm flex items-center gap-1 transition">
+                ${DIR_META[cmd].icon}
+              </button>`;
+          }).join("");
+
+      const fbHTML = roboState.feedback
+        ? `<div class="mt-3 p-3 rounded-2xl text-center font-extrabold text-sm ${roboState.feedback.ok ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-rose-100 text-rose-800 border border-rose-300"}">${roboState.feedback.text}</div>`
+        : "";
+
+      const chipStatusBadge = lvl.chips.length > 0
+        ? `<span class="bg-amber-100 text-amber-900 font-extrabold px-2.5 py-1 rounded-xl text-xs">💾 Chips: ${roboState.collectedChips.length}/${lvl.chips.length}</span>`
+        : "";
+
+      app.innerHTML = `
+        ${renderTopBar(true)}
+
+        <div class="bg-white rounded-2xl p-3.5 mb-3 shadow-sm border-2 border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-lg md:text-xl font-extrabold text-emerald-800">${lvl.title}</h1>
+            <p class="text-xs md:text-sm text-slate-600 font-medium">${lvl.hint}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            ${chipStatusBadge}
+            <span class="bg-emerald-100 text-emerald-900 font-extrabold px-3 py-1 rounded-xl text-xs md:text-sm">
+              Blocks: ${roboState.commands.length} / ${lvl.maxCmds}
+            </span>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4 items-start">
+          <div class="bg-white p-3.5 rounded-3xl shadow-md border-4 border-emerald-500">
+            <div class="grid grid-cols-6 gap-1.5">
+              ${gridHTML}
+            </div>
+            <div class="mt-2.5 flex items-center justify-around text-[11px] font-extrabold text-slate-500">
+              <span>🤖 Robot</span>
+              <span>⚡ Laser</span>
+              <span>🛸→ Next Drone Move</span>
+              <span>💾 Chip</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-3xl shadow-md border-2 border-slate-200">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold uppercase text-slate-500">Your Robot Code (tap/click block to remove):</span>
+              <button type="button" tabindex="-1" onclick="clearCmds()" ${roboState.running ? "disabled" : ""}
+                class="text-xs font-bold text-rose-500 hover:underline disabled:opacity-40">
+                Clear All
+              </button>
+            </div>
+
+            <div class="min-h-[82px] bg-slate-100 rounded-2xl p-2.5 flex flex-wrap gap-1.5 items-center border-2 border-dashed border-slate-300">
+              ${queueHTML}
+            </div>
+
+            ${fbHTML}
+
+            <div class="grid grid-cols-3 gap-2 max-w-[230px] mx-auto my-3">
+              <div></div>
+              <button type="button" tabindex="-1" onclick="addCmd('UP')" ${roboState.running ? "disabled" : ""}
+                class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 disabled:opacity-40 text-white font-extrabold py-3.5 rounded-2xl text-2xl shadow">
+                ⬆️
+              </button>
+              <div></div>
+              <button type="button" tabindex="-1" onclick="addCmd('LEFT')" ${roboState.running ? "disabled" : ""}
+                class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 disabled:opacity-40 text-white font-extrabold py-3.5 rounded-2xl text-2xl shadow">
+                ⬅️
+              </button>
+              <button type="button" tabindex="-1" onclick="addCmd('DOWN')" ${roboState.running ? "disabled" : ""}
+                class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 disabled:opacity-40 text-white font-extrabold py-3.5 rounded-2xl text-2xl shadow">
+                ⬇️
+              </button>
+              <button type="button" tabindex="-1" onclick="addCmd('RIGHT')" ${roboState.running ? "disabled" : ""}
+                class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 disabled:opacity-40 text-white font-extrabold py-3.5 rounded-2xl text-2xl shadow">
+                ➡️
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" tabindex="-1" onclick="stepPreview()" ${roboState.running || roboState.commands.length === 0 ? "disabled" : ""}
+                class="col-span-1 bg-sky-100 hover:bg-sky-200 active:scale-95 disabled:opacity-40 text-sky-900 font-black text-sm md:text-base py-3.5 rounded-2xl shadow-sm border-2 border-sky-300 transition">
+                👣 Step 1
+              </button>
+              <button type="button" tabindex="-1" onclick="runProgram()" ${roboState.running || roboState.commands.length === 0 ? "disabled" : ""}
+                class="col-span-2 bg-amber-400 hover:bg-amber-500 active:scale-95 disabled:opacity-40 text-slate-950 font-black text-lg md:text-xl py-3.5 rounded-2xl shadow-md border-b-4 border-amber-600 transition">
+                ▶️ RUN CODE!
+              </button>
+            </div>
+            <p class="text-[11px] font-bold text-slate-400 text-center mt-2">
+              📱 Tap on Tablet | 🖱️ Left-Click or Keyboard Arrows on Computer
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== BLUETOOTH KEYBOARD SUPPORT FOR IPADS ====================
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+
+      if (roboState.showingGuide && session && !roboState.gameOver && !roboState.done) {
+        if (e.code === "Space" || e.key === "Enter") {
+          e.preventDefault();
+          beginFromGuide();
+        }
+        return;
+      }
+
+      if (!session || roboState.running || roboState.gameOver || roboState.done) return;
+
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        addCmd("UP");
+      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        addCmd("DOWN");
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        addCmd("LEFT");
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        e.preventDefault();
+        addCmd("RIGHT");
+      } else if (e.key === "Enter" || e.code === "Space") {
+        e.preventDefault();
+        runProgram();
+      } else if (e.key === "Backspace" || e.key === "Delete") {
+        e.preventDefault();
+        if (roboState.commands.length > 0) {
+          removeCmdAt(roboState.commands.length - 1);
+        }
+      }
+    });
+
+    function renderApp() {
+      if (!session) {
+        renderLoginScreen();
+      } else if (roboState.gameOver || roboState.done) {
+        renderRoboGame();
+      } else if (roboState.showingGuide) {
+        renderVisualGuide();
+      } else {
+        initRoboLevel(roboState.levelIdx);
+      }
+    }
+
+    renderApp();
+  </script>
+</body>
+</html>
